@@ -1,20 +1,19 @@
-"""CSV Data Cleaning Toolkit - Streamlit web app.
+"""CSV Data Cleaning Toolkit - Streamlit web app
 
 Upload a CSV/Excel file, get a data quality report, choose cleaning options,
-and download the cleaned file.
+and download the cleaned file
 """
 
 import io
-
 import pandas as pd
 import streamlit as st
 
 ENCODINGS = ("utf-8-sig", "utf-8", "cp1256", "latin-1")  # cp1256 = Persian/Arabic Windows
 
 
-# ---------------------------------------------------------------- loading
+# Loading
 def load_file(uploaded) -> pd.DataFrame:
-    """Read an uploaded CSV or Excel file into a DataFrame."""
+    """Read an uploaded CSV or Excel file into a DataFrame"""
     name = uploaded.name.lower()
     if name.endswith((".xlsx", ".xls")):
         return pd.read_excel(uploaded)
@@ -30,7 +29,7 @@ def load_file(uploaded) -> pd.DataFrame:
 
 
 def sample_df() -> pd.DataFrame:
-    """A small messy dataset for demo purposes."""
+    """A small messy dataset for demo purposes"""
     return pd.DataFrame(
         {
             "Customer Name": ["Ali ", "Sara", "Sara", " Reza", None, "Maryam"],
@@ -41,9 +40,9 @@ def sample_df() -> pd.DataFrame:
     )
 
 
-# ---------------------------------------------------------------- reporting
+# Reporting
 def missing_mask(df: pd.DataFrame) -> pd.DataFrame:
-    """True where a cell is NaN or a blank string."""
+    """True where a cell is NaN or a blank string"""
     blank = df.apply(lambda s: s.map(lambda v: isinstance(v, str) and v.strip() == ""))
     return df.isna() | blank
 
@@ -72,9 +71,9 @@ def quality_report(df: pd.DataFrame) -> pd.DataFrame:
     return report
 
 
-# ---------------------------------------------------------------- cleaning
+# Cleaning
 def clean(df: pd.DataFrame, opts: dict) -> tuple[pd.DataFrame, list[str]]:
-    """Apply the chosen cleaning steps. Returns (cleaned_df, log)."""
+    """Apply the chosen cleaning steps. Returns (cleaned_df, log)"""
     df = df.copy()
     log: list[str] = []
 
@@ -85,7 +84,7 @@ def clean(df: pd.DataFrame, opts: dict) -> tuple[pd.DataFrame, list[str]]:
             .str.lower()
             .str.replace(r"\s+", "_", regex=True)
         )
-        log.append("Standardized column names (lowercase, underscores).")
+        log.append("Standardized column names (lowercase, underscores)")
 
     if opts["strip_ws"]:
         text_cols = df.select_dtypes(include=["object", "string"]).columns
@@ -107,13 +106,13 @@ def clean(df: pd.DataFrame, opts: dict) -> tuple[pd.DataFrame, list[str]]:
     if opts["drop_dupes"]:
         before = len(df)
         df = df.drop_duplicates()
-        log.append(f"Removed {before - len(df)} duplicate row(s).")
+        log.append(f"Removed {before - len(df)} duplicate row(s)")
 
     strategy = opts["missing"]
     if strategy == "Drop rows with missing values":
         before = len(df)
         df = df.dropna()
-        log.append(f"Dropped {before - len(df)} row(s) containing missing values.")
+        log.append(f"Dropped {before - len(df)} row(s) containing missing values")
     elif strategy == "Fill missing values":
         for col in df.columns:
             if not df[col].isna().any():
@@ -132,11 +131,11 @@ def clean(df: pd.DataFrame, opts: dict) -> tuple[pd.DataFrame, list[str]]:
                 df[col] = df[col].fillna(mode.iloc[0] if not mode.empty else "Unknown")
         log.append(
             f"Filled missing values (numeric: {opts['numeric_fill'].lower()}, "
-            "text: most frequent value)."
+            "text: most frequent value)"
         )
 
     if not log:
-        log.append("No cleaning steps selected.")
+        log.append("No cleaning steps selected")
     return df, log
 
 
@@ -145,11 +144,11 @@ def to_csv_bytes(df: pd.DataFrame) -> bytes:
     return df.to_csv(index=False).encode("utf-8-sig")
 
 
-# ---------------------------------------------------------------- UI
+# UI
 def main() -> None:
     st.set_page_config(page_title="CSV Data Cleaning Toolkit", page_icon="🧹", layout="wide")
     st.title("🧹 CSV Data Cleaning Toolkit")
-    st.caption("Upload a CSV or Excel file, check its quality, clean it, and download the result.")
+    st.caption("Upload a CSV or Excel file, check its quality, clean it, and download the result")
 
     with st.sidebar:
         st.header("1. Data")
@@ -174,7 +173,7 @@ def main() -> None:
             opts["numeric_fill"] = st.selectbox("Fill numeric columns with", ["Median", "Mean", "Zero"])
 
     if uploaded is None and not use_sample:
-        st.info("Upload a file from the sidebar, or tick **Use sample data** to try the app.")
+        st.info("Upload a file from the sidebar, or tick **Use sample data** to try the app")
         return
 
     try:
